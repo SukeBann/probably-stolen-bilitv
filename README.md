@@ -1,6 +1,6 @@
 # 深空破站：可能不会变质
 
-<img src="Workshop/wall-tv.jpg" alt="一台灰绿色的当铺壁挂电视" width="192">
+<img src="Workshop/cat-tv.jpg" alt="三花猫趴在亮着黄绿色雪花屏的旧电视上" width="192">
 
 谁不想在激情卖货时刷点破站的小视频呢？
 
