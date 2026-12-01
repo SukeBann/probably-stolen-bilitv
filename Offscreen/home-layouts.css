@@ -1,0 +1,246 @@
+/* 首页保留真实封面的色彩，导览和文字沿用星图纸面上的印刷色。 */
+.home[data-layout] {
+  --sheet: var(--paper);
+  --sheet-light: #eadcb8;
+  --print: #392d25;
+  --secondary: #62503d;
+  --rule: #af9674;
+  --accent: #75422e;
+  container: monitor-home / inline-size;
+  padding: 0;
+  background: var(--sheet);
+  color: var(--print);
+  font: 13px/1.35 "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  scrollbar-width: thin;
+  scrollbar-color: #958163 var(--sheet);
+  scroll-padding-top: 35px;
+}
+
+.home .mast {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px 9px;
+  background: #e1d2aa;
+  border-bottom: 1px solid var(--accent);
+}
+
+.home .brand,
+.home .home-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.home .brand { color: var(--accent); font-size: 14px; letter-spacing: .5px; }
+.home .brand strong { font-weight: 700; }
+.home .screen-mark {
+  position: relative;
+  display: inline-block;
+  width: 17px;
+  height: 12px;
+  margin-top: 2px;
+  border: 2px solid currentColor;
+  border-radius: 2px;
+  background: linear-gradient(currentColor,currentColor) 3px 3px/2px 3px no-repeat,
+              linear-gradient(currentColor,currentColor) 8px 3px/2px 3px no-repeat;
+}
+.home .screen-mark::before,
+.home .screen-mark::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  width: 2px;
+  height: 3px;
+  background: currentColor;
+}
+.home .screen-mark::before { left: 3px; transform: skewX(32deg); }
+.home .screen-mark::after { right: 3px; transform: skewX(-32deg); }
+
+.home #homeLayout,
+.home .login {
+  height: 22px;
+  margin: 0;
+  border: 1px solid #987b59;
+  border-radius: 2px;
+  background: var(--sheet-light);
+  color: var(--accent);
+  font: 600 11px/1.2 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+}
+.home #homeLayout { width: 76px; padding: 0 1px 0 5px; }
+.home .login { padding: 0 6px; }
+.home .login:disabled { background: transparent; color: var(--secondary); border-color: var(--rule); }
+
+.home .cards {
+  display: grid;
+  align-items: start;
+  min-width: 0;
+  padding: 0 10px 8px;
+}
+.home .cards .card {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  color: var(--print);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+}
+.home .card span {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  font-size: inherit;
+  line-height: inherit;
+}
+.home .card .cover {
+  position: relative;
+  align-self: center;
+  overflow: hidden;
+  background: #4e4034;
+  border-radius: 2px;
+}
+.home .card .cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #4e4034;
+}
+.home .card .duration {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  padding: 1px 3px;
+  border-radius: 1px;
+  color: #fff3d9;
+  background: #332920ed;
+  font: bold 10px/12px Consolas, monospace;
+}
+.home .card .card-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+}
+.home .cards .card:first-child .card-title {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+.home .card .byline {
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--secondary);
+  font-size: 11px;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home .cards .card:is(:hover,:focus-visible) .card-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+.home .cards .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+
+/* 节目单。小图、标题和署名共享横行的基线，行与行之间只印一根细线。 */
+.home[data-layout=schedule] .cards { grid-template-columns: minmax(0,1fr); gap: 0; }
+.home[data-layout=schedule] .card {
+  display: grid;
+  grid-template-columns: 92px minmax(0,1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 62px;
+  padding: 5px 0;
+}
+.home[data-layout=schedule] .card + .card { border-top: 1px solid var(--rule); }
+
+/* 放映橱窗。首片图文并排嵌进深褐片窗，下方为两列小片目。 */
+.home[data-layout=showcase] .cards {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 6px 10px;
+  padding-top: 6px;
+}
+.home[data-layout=showcase] .card {
+  display: grid;
+  grid-template-columns: 56px minmax(0,1fr);
+  align-items: center;
+  gap: 6px;
+  min-height: 37px;
+}
+.home[data-layout=showcase] .card:first-child {
+  grid-column: 1 / -1;
+  grid-template-columns: 53% minmax(0,1fr);
+  gap: 0;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #533c30;
+  color: #fbebc6;
+}
+.home[data-layout=showcase] .card:first-child .cover { border-radius: 0; }
+.home[data-layout=showcase] .card:first-child .card-copy { padding: 8px 9px; }
+.home[data-layout=showcase] .card:first-child .card-title { font-size: 15px; line-height: 20px; }
+.home[data-layout=showcase] .card:first-child .byline { color: #e1cba6; }
+.home[data-layout=showcase] .card:not(:first-child) .card-title { font-size: 12px; line-height: 15px; }
+.home[data-layout=showcase] .card:not(:first-child) .byline { margin-top: 1px; font-size: 10px; line-height: 12px; }
+.home[data-layout=showcase] .card:not(:first-child) .duration { bottom: 1px; right: 1px; padding: 0 2px; font-size: 9px; line-height: 11px; }
+
+/* 胶片册。齿孔沿片框边缘排列，缩略图完整收在两道片边之间。 */
+.home[data-layout=contact] .cards {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 9px 6px;
+  padding: 7px 8px 9px;
+}
+.home[data-layout=contact] .card { display: grid; gap: 4px; }
+.home[data-layout=contact] .cover {
+  width: 100%;
+  padding: 5px 3px;
+  border-radius: 1px;
+  background: #493a32;
+}
+.home[data-layout=contact] .cover::before,
+.home[data-layout=contact] .cover::after {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  height: 2px;
+  content: "";
+  background: repeating-linear-gradient(90deg,#b9a37b 0 4px,transparent 4px 13px);
+}
+.home[data-layout=contact] .cover::before { top: 1px; }
+.home[data-layout=contact] .cover::after { bottom: 1px; }
+.home[data-layout=contact] .duration { right: 5px; bottom: 7px; }
+.home[data-layout=contact] .card-copy { padding: 0 2px; }
+.home[data-layout=contact] .byline { margin-top: 2px; }
+
+/* 竖屏使用同一组真实内容。给主片换行，双列片册始终保留两格。 */
+@container monitor-home (max-width: 270px) {
+  .home .mast { padding-inline: 6px; }
+  .home .brand,.home .home-tools { gap: 4px; }
+  .home .brand { font-size: 13px; letter-spacing: 0; }
+  .home #homeLayout { width: 68px; }
+  .home .cards { padding-inline: 6px; }
+  .home[data-layout=schedule] .card { grid-template-columns: 68px minmax(0,1fr); gap: 6px; }
+  .home[data-layout=showcase] .cards { grid-template-columns: minmax(0,1fr); }
+  .home[data-layout=showcase] .card:first-child { grid-template-columns: minmax(0,1fr); }
+  .home[data-layout=contact] .cards { gap: 8px 4px; padding-inline: 5px; }
+  .home[data-layout=contact] .card-title { font-size: 12px; line-height: 16px; }
+}

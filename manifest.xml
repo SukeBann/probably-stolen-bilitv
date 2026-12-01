@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>deep_space_bilibili_probe</ID>
+  <Name>深空破站：可能不会变质</Name>
+  <Author>SukeBan</Author>
+  <ModVersion>0.2.3</ModVersion>
+  <Description>点击卷帘右侧墙上的显示器开机，浏览 B 站首页推荐。可切换三款列表、扫码登录、调整机壳并在店内看视频。</Description>
+  <GameVersions><Version>1.0.0</Version></GameVersions>
+  <Prerequisites />
+  <Assemblies><Assembly>DeepSpaceBilibili.dll</Assembly></Assemblies>
+  <Capabilities><Capability>steam</Capability><Capability>network</Capability></Capabilities>
+</Manifest>

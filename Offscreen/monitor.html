@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>深空破站 · 壁挂显示器</title>
+<template id="monitor">
+  <style>
+    :host{display:block!important;margin:0!important;min-width:0!important}
+    *,*::before,*::after{box-sizing:border-box}
+    [hidden]{display:none!important}
+    button,input,select{font:inherit}
+    button,select{cursor:pointer}
+    button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #f9c16b;outline-offset:1px}
+    .wall{
+      position:fixed;inset:0;overflow:hidden;color:#ede7d7;color-scheme:dark;
+      background:radial-gradient(ellipse at 50% 44%,#415052 0%,#28363a 72%,#253035);
+      font:13px/1.4 "Microsoft YaHei",sans-serif
+    }
+    .case{
+      position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--scale,1));isolation:isolate;width:456px;height:304px;
+      --turn:0deg;--counter:0deg;--glass-width:400px;--glass-height:225px;
+      --motion:480ms cubic-bezier(.42,0,.22,1);
+      --corners:polygon(0 12px,5px 12px,5px 5px,12px 5px,12px 0,calc(100% - 12px) 0,calc(100% - 12px) 4px,calc(100% - 5px) 4px,calc(100% - 5px) 11px,100% 11px,100% calc(100% - 13px),calc(100% - 5px) calc(100% - 13px),calc(100% - 5px) calc(100% - 6px),calc(100% - 13px) calc(100% - 6px),calc(100% - 13px) 100%,12px 100%,12px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 10px),0 calc(100% - 10px))
+    }
+    .case[data-orientation=portrait]{width:304px;height:456px;--turn:-90deg;--counter:90deg;--glass-width:225px;--glass-height:400px}
+    .rotor{
+      position:absolute;left:50%;top:50%;width:456px;height:304px;
+      transform:translate(-50%,-50%) rotate(var(--turn));transition:transform var(--motion);
+      filter:drop-shadow(2px 5px 0 #151e21) drop-shadow(0 3px 3px #10171bb3)
+    }
+    .casting,.casting::before,.casting::after{position:absolute;inset:0;clip-path:var(--corners);pointer-events:none}
+    .casting{background:#211e22}
+    .casting::before{content:"";inset:2px 2px 4px;background:linear-gradient(145deg,#b7ae99 0%,#88877b 20%,#494d47 60%,#777969)}
+    .casting::after{
+      content:"";inset:5px 5px 8px;border:1px solid #64695e;
+      background:linear-gradient(108deg,#aba99733,transparent 32%,#2e383422 74%),
+        repeating-linear-gradient(0deg,#ffffff03 0 1px,transparent 1px 4px),
+        linear-gradient(0deg,#696b5e 0%,#8b8977 15%,#62675d 16%,#666b60 82%,#939282 100%)
+    }
+    .screen-seat,.screen{position:absolute}
+    .screen-seat{
+      left:19px;top:16px;width:418px;height:239px;border-radius:5px 4px 5px 5px;background:#353b36;
+      border:2px solid;border-color:#505448 #858579 #aaa38c #505448;
+      box-shadow:inset 0 0 0 3px #32372f,inset 0 0 0 5px #5c6256,inset 0 0 0 7px #222b29
+    }
+    .screen{left:28px;top:23px;width:400px;height:225px;overflow:hidden;background:#111a1c;isolation:isolate}
+    .upright{
+      position:absolute;top:50%;left:50%;width:var(--glass-width);height:var(--glass-height);
+      transform:translate(-50%,-50%) rotate(var(--counter));transition:transform var(--motion),width var(--motion),height var(--motion)
+    }
+    .face{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain}
+    .guest{width:100%;height:100%;overflow:auto;position:relative;transform:translateZ(0);scrollbar-width:thin}
+    .fastener{position:absolute;width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,#b5b29d,#797a69 54%,#50574c);box-shadow:0 1px 0 #bbb9a3,inset 0 1px 0 #303930;border:1px solid #474e43}
+    .fastener::after{content:"";position:absolute;top:3px;left:1px;right:1px;height:1px;background:#303930;transform:rotate(-36deg)}
+    .s1{top:9px;left:11px}.s2{top:9px;right:11px}.s3{bottom:10px;left:11px}.s4{bottom:10px;right:11px}
+    .vents{position:absolute;left:35px;top:8px;width:48px;height:4px;transform:skew(-26deg);background:repeating-linear-gradient(90deg,#404a42 0 3px,#a4a28d 3px 4px,transparent 4px 6px)}
+    .pilot{position:absolute;right:33px;top:8px;width:15px;height:4px;border:1px solid #3b493c;border-radius:1px;background:#a8c587;box-shadow:0 0 0 1px #878978,0 0 3px #d6e6a238}
+    .bank{
+      position:absolute;left:24px;right:24px;top:258px;height:34px;display:flex;align-items:center;gap:14px;
+      padding:1px 6px;border:1px solid;border-color:#575b50 #a7a491 #b7af97 #626559;
+      border-radius:4px;background:linear-gradient(#4b5047,#747568 38%,#77786a);box-shadow:inset 0 1px #4b5145
+    }
+    .cluster{display:flex;align-items:center;gap:2px}
+    .media,.audio{background:#2b312e;padding:2px;border-radius:4px;box-shadow:0 -1px #494e43,0 1px #b8ae94}
+    .utility{margin-left:auto;gap:7px}
+    .key{
+      width:29px;height:25px;position:relative;padding:0;display:grid;place-items:center;cursor:pointer;
+      color:#25352f;border:1px solid #373e34;border-radius:3px;
+      background:linear-gradient(#c1bfa8 0 10%,#a8aa91 11% 82%,#767c6a 83% 100%);
+      box-shadow:inset 1px 0 #cfccb6,inset -1px 0 #7e8371,0 1px 0 #30372f
+    }
+    .key:hover:enabled{filter:brightness(1.12)}
+    .key:active:enabled,.key[aria-expanded=true]{background:#959883;box-shadow:inset 0 2px 2px #4e584b}
+    .key:disabled{color:#6b7263;background:linear-gradient(#acac97,#999d88 81%,#777d6b 82%);cursor:default}
+    .glyph,.mark,.volume-readout{transform:rotate(var(--counter));transition:transform var(--motion)}
+    .glyph{display:grid;place-items:center;width:18px;height:18px;line-height:1;pointer-events:none}
+    .glyph::before{content:"";display:block;width:15px;height:15px;background:currentColor}
+    .back::before{clip-path:polygon(0 43%,42% 7%,42% 31%,68% 31%,87% 42%,98% 62%,98% 89%,78% 89%,78% 68%,69% 55%,42% 55%,42% 78%)}
+    .media .key{width:38px}
+    .media #play{width:45px}
+    #play{color:#483a24;border-color:#513c29;background:linear-gradient(#ffe4a6 0 10%,#e4b86b 11% 75%,#c29550 76% 85%,#8a693d 86%);box-shadow:inset 1px 0 #ffda95,inset -1px 0 #b2874f,0 1px #392f27}
+    #play:disabled{filter:saturate(.36);color:#817455}
+    .play::before{clip-path:polygon(21% 3%,93% 50%,21% 97%)}
+    #play[data-playing=true] .play::before{clip-path:polygon(14% 4%,41% 4%,41% 96%,60% 96%,60% 4%,88% 4%,88% 96%,14% 96%)}
+    .mark{display:flex;align-items:center;gap:1px;font:700 9px/1 Consolas,monospace;pointer-events:none}
+    .mark::before{content:"";width:13px;height:10px;background:currentColor;clip-path:polygon(0 50%,50% 0,50% 42%,100% 0,100% 100%,50% 58%,50% 100%)}
+    .advance{flex-direction:row-reverse}
+    .advance::before{transform:scaleX(-1)}
+    .audio .key{width:21px;height:23px;background:linear-gradient(#646f63,#46564d 75%,#354038 76%);color:#d9dbc8;border-color:#384338;box-shadow:inset 0 1px #849181,0 1px #202820}
+    .plus,.minus{font:700 16px/1 Consolas,monospace}
+    .plus::before,.minus::before{content:none}
+    .audio #mute{width:47px;border-color:#29352f;color:#c6dfae;background:linear-gradient(#23382e,#2b4035);box-shadow:inset 0 1px 2px #18281e}
+    .volume-readout{display:flex;align-items:center;gap:4px;font:700 10px/1 Consolas,monospace}
+    .volume-readout::before{content:"";width:8px;height:9px;background:currentColor;clip-path:polygon(0 32%,31% 32%,94% 0,94% 100%,31% 68%,0 68%)}
+    #mute[aria-pressed=true] .volume-readout{color:#e3b478}
+    .utility .key,.back-key{width:27px;height:25px;border-radius:5px;background:linear-gradient(#828b79,#67735f 80%,#4e5b4b 81%);color:#202e25;box-shadow:inset 0 1px #acb29b,0 1px #343e31}
+    .rotate::before{clip-path:polygon(50% 5%,75% 11%,86% 24%,97% 14%,97% 46%,66% 46%,77% 35%,66% 26%,50% 22%,30% 29%,21% 46%,2% 46%,8% 28%,27% 10%,50% 5%,50% 22%,50% 5%,50% 94%,27% 88%,15% 75%,3% 86%,3% 54%,35% 54%,23% 65%,35% 74%,51% 78%,70% 70%,79% 54%,98% 54%,91% 74%,74% 89%,50% 94%)}
+    .settings-icon::before{background:linear-gradient(currentColor,currentColor) 0 22%/100% 2px no-repeat,linear-gradient(currentColor,currentColor) 0 78%/100% 2px no-repeat,linear-gradient(currentColor,currentColor) 22% 0/4px 7px no-repeat,linear-gradient(currentColor,currentColor) 76% 100%/4px 7px no-repeat}
+    .case[data-orientation=portrait] .volume-readout{font-size:9px;gap:0}
+    .case[data-orientation=portrait] .volume-readout::before{display:none}
+    .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    @media (prefers-reduced-motion:reduce){.case{--motion:0s linear}}
+    /* 色样来自店内旧星图。细线保留印刷色，小字号文字使用更深的同色油墨。 */
+    .home,#settingsPanel,#socialDrawer,#socialPanel{
+      --paper:var(--pawn-paper);--paper-light:#dbcea7;--ink:#422f26;--red-ink:#693924;--map-line:#b96f52;
+      --button-edge:#795c43;color-scheme:light;color:var(--ink);scrollbar-color:#795c43 var(--paper)
+    }
+    .login,.cards>button:not(.card),#resetPlacement{background:var(--paper-light);color:var(--red-ink);border:1px solid var(--button-edge);font-size:12px;padding:2px 9px}
+    .login:disabled{background:var(--paper);color:#4f4636;border-color:#82745b}
+    .moire{position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 2px,#101a2536 2px 3px),repeating-linear-gradient(2deg,transparent 0 3.1px,#24223029 3.1px 3.9px),repeating-linear-gradient(90deg,#ff845306 0 1px,#72d4ab09 1px 2px,transparent 2px 3px)}
+    #settingsPanel{
+      position:absolute;z-index:5;top:6px;right:6px;width:min(230px,calc(100% - 12px));max-height:calc(100% - 12px);
+      overflow:auto;padding:5px 10px;background:var(--paper);border:1px solid var(--button-edge);
+      box-shadow:0 0 0 2px #6f6a65,3px 5px 0 #332a2399;font:13px/1.35 "Microsoft YaHei",sans-serif;scrollbar-width:thin
+    }
+    .menu-head{display:flex;align-items:center;justify-content:space-between;padding:0 0 3px;border-bottom:2px solid var(--map-line)}
+    .menu-head strong{color:var(--red-ink);letter-spacing:1px}
+    #closeSettings{width:24px;height:21px;border:1px solid var(--button-edge);background:var(--paper-light);color:var(--red-ink);font:16px/1 Consolas,sans-serif}
+    .setting{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px;cursor:pointer}
+    .setting+.setting{border-top:1px solid #b89b75}
+    .setting input{appearance:none;position:relative;width:29px;height:15px;margin:0;background:var(--paper-light);border:1px solid var(--button-edge);cursor:pointer}
+    .setting input::before{content:"";position:absolute;left:2px;top:2px;width:9px;height:9px;background:#786c57}
+    .setting input:checked{border-color:var(--red-ink);background:var(--red-ink)}
+    .setting input:checked::before{left:auto;right:2px;background:var(--paper-light)}
+    .setting select{width:66px;height:22px;background:var(--paper-light);color:var(--red-ink);border:1px solid var(--button-edge);font:600 12px/1 Consolas,monospace}
+    .login:enabled:hover,.cards>button:not(.card):hover,#closeSettings:hover,#resetPlacement:hover{background:var(--red-ink);color:var(--paper-light)}
+    .home :focus-visible,#settingsPanel :focus-visible{outline-color:var(--red-ink)}
+    /* 导轨固定在机身外缘，进入插槽的部分由槽口裁切。 */
+    .drawer-slot{
+      --tray-width:70px;--handle-width:17px;position:absolute;right:100%;top:50%;
+      width:calc(var(--tray-width) + var(--handle-width));transform:translateY(-50%);
+      overflow:hidden;pointer-events:none
+    }
+    #socialDrawer{
+      --slide-time:175ms;display:flex;align-items:center;padding:2px 0;
+      transform:translateX(var(--tray-width));transition:transform var(--slide-time) ease-out;pointer-events:none
+    }
+    #socialDrawer[data-open=true]{transform:translateX(0)}
+    #socialHandle{
+      position:relative;width:var(--handle-width);height:47px;padding:0;pointer-events:auto;
+      color:#4e382c;background:linear-gradient(to left,#b09068 0 2px,var(--paper) 2px 12px,#aa855e 12px);
+      border:1px solid #563d31;border-right:0;border-radius:4px 0 0 4px;box-shadow:0 2px #332b28
+    }
+    #socialHandle::before{
+      content:"";display:block;width:7px;height:11px;margin:auto;background:currentColor;
+      clip-path:polygon(0 0,3px 0,3px 2px,5px 2px,5px 4px,7px 4px,7px 7px,5px 7px,5px 9px,3px 9px,3px 11px,0 11px,0 8px,2px 8px,2px 6px,4px 6px,4px 5px,2px 5px,2px 3px,0 3px)
+    }
+    #socialHandle::before{transform:scaleX(-1)}
+    #socialDrawer[data-open=true] #socialHandle::before{transform:none}
+    #socialActions{
+      order:1;width:var(--tray-width);display:grid;gap:3px;padding:5px 4px 5px 3px;visibility:hidden;pointer-events:none;
+      transition:visibility 0s linear var(--slide-time);
+      border:2px solid;border-left:0;border-color:#af9673 #5d4639 #4b372e #92765f;background:#84694e;
+      box-shadow:inset 0 1px #c7ae83,0 2px #352b29
+    }
+    #socialDrawer[data-open=true] #socialActions{visibility:visible;pointer-events:auto;transition-delay:0s}
+    #socialActions button{
+      display:flex;align-items:center;justify-content:center;gap:5px;min-height:24px;padding:1px 2px;
+      background:var(--paper-light);color:var(--ink);border:1px solid var(--button-edge);
+      box-shadow:inset 1px 1px #eddfb6,inset -1px -2px #b39871;font-size:12px;font-weight:bold
+    }
+    #socialActions button::before{content:"";flex:none;width:14px;height:14px;background:currentColor}
+    #socialActions [data-social=like]{position:relative;touch-action:none;user-select:none}
+    #socialActions [data-social=like]::after{content:"";position:absolute;left:1px;right:1px;bottom:1px;height:3px;
+      background:#b35b32;transform-origin:left;transform:scaleX(0)}
+    #socialActions [data-holding=true]::after{transform:scaleX(1);transition:transform var(--hold-time) linear}
+    #socialActions [data-social=coin]::before{
+      clip-path:polygon(evenodd,4px 0,10px 0,10px 1px,12px 1px,12px 3px,14px 3px,14px 11px,12px 11px,12px 13px,10px 13px,10px 14px,4px 14px,4px 13px,2px 13px,2px 11px,0 11px,0 3px,2px 3px,2px 1px,4px 1px,4px 0,5px 5px,5px 9px,9px 9px,9px 5px,5px 5px)
+    }
+    #socialActions [data-social=like]::before{
+      clip-path:polygon(0 6px,3px 6px,3px 13px,0 13px,0 6px,4px 6px,6px 4px,7px 2px,7px 0,9px 0,10px 1px,10px 4px,9px 5px,13px 5px,14px 6px,14px 8px,13px 8px,13px 11px,12px 11px,12px 13px,11px 14px,6px 14px,4px 13px,4px 6px)
+    }
+    #socialActions [data-social=favorite]::before{
+      clip-path:polygon(6px 0,8px 0,8px 2px,9px 2px,9px 4px,14px 4px,14px 6px,12px 8px,11px 8px,11px 10px,12px 10px,12px 14px,10px 14px,7px 12px,4px 14px,2px 14px,2px 10px,3px 10px,3px 8px,2px 8px,0 6px,0 4px,5px 4px,5px 2px,6px 2px)
+    }
+    #socialActions button[data-complete=true],#socialPanel #socialConfirm{
+      background:var(--red-ink);color:var(--paper-light);box-shadow:inset 1px 1px #ae7b55,inset -1px -2px #4c2c22
+    }
+    #socialPanel{
+      position:absolute;left:50%;top:50%;z-index:5;transform:translate(-50%,-50%);width:min(210px,calc(100% - 16px));
+      max-height:calc(100% - 36px);display:flex;flex-direction:column;gap:6px;padding:8px 10px;
+      background:var(--paper);border:2px solid var(--button-edge);box-shadow:2px 3px #392c29;font-size:12px;line-height:1.35
+    }
+    #socialMessage{margin:0;overflow-wrap:anywhere;font-weight:bold;color:var(--red-ink)}
+    #socialChoices{overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin}
+    #socialChoices:empty{display:none}
+    #socialChoices label{display:flex;align-items:center;gap:6px;min-height:23px;border-bottom:1px solid #b89b75;cursor:pointer;overflow-wrap:anywhere}
+    #socialChoices input{flex:none;margin:0;accent-color:var(--red-ink)}
+    #socialPanel footer{display:flex;flex:none;gap:5px;justify-content:flex-end}
+    #socialPanel button{min-height:23px;padding:1px 8px;border:1px solid var(--button-edge);background:var(--paper-light);color:var(--ink)}
+    #socialDrawer button:hover:enabled,#socialPanel button:hover:enabled{filter:brightness(1.1)}
+    #socialDrawer button:active:enabled,#socialPanel button:active:enabled{filter:brightness(.9)}
+    #socialDrawer button:disabled,#socialPanel button:disabled{filter:grayscale(.7);opacity:.65;cursor:default}
+    #socialDrawer :focus-visible,#socialPanel :focus-visible{outline:2px solid #40281c;outline-offset:0}
+    @media (prefers-reduced-motion:reduce){#socialDrawer{--slide-time:0s}}
+    .transport{position:absolute;bottom:0;left:0;right:0;z-index:3;display:flex;align-items:center;gap:6px;height:22px;padding:0 7px;background:#19221fec;color:#e2d6bd;font:11px/1 Consolas,monospace}
+    input[type=range]{appearance:none;flex:1;min-width:0;height:18px;margin:0;cursor:pointer;background:transparent;--fill:0%}
+    input[type=range]::-webkit-slider-runnable-track{height:5px;border:1px solid #737767;background:linear-gradient(to right,#eeb769 var(--fill),#303c34 var(--fill))}
+    input[type=range]::-webkit-slider-thumb{appearance:none;width:9px;height:12px;margin-top:-4px;background:#ffe0a1;border:2px outset #e3ad61}
+
+    /* 三套机壳共用屏幕、实体键和旋转机构。 */
+    .bank{gap:7px}
+    .trim,.trim::before,.trim::after{position:absolute;pointer-events:none}
+    .trim::before,.trim::after{content:""}
+    #power{width:30px;height:26px;flex:none;align-self:center;order:5}
+    .power-symbol{position:relative;width:16px;height:17px}
+    .power-symbol::before{position:absolute;left:1px;top:4px;width:14px;height:13px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;background:none}
+    .power-symbol::after{content:"";position:absolute;left:7px;top:1px;width:2px;height:8px;background:currentColor}
+    #standby{position:absolute;inset:0;z-index:8;pointer-events:auto;
+      background:linear-gradient(129deg,#69737124 0 10%,transparent 10% 12%,#69737115 12% 13%,transparent 13% 100%),#202b2b;
+      box-shadow:inset 0 0 12px 4px #10171cb3}
+    .case[data-power=off] #power{color:#ece0cd}
+    #settingsPanel .setting select{font-family:"Microsoft YaHei",sans-serif}
+    #design{width:101px}
+
+    /* 账目屏：双层灰褐树脂外圈、内凹的烟色玻璃槽、算盘一样的独立琥珀键。 */
+    .case[data-design=ledger]{
+      --corners:polygon(0 19px,4px 19px,4px 11px,10px 11px,10px 5px,18px 5px,18px 2px,26px 2px,26px 0,calc(100% - 24px) 0,calc(100% - 24px) 3px,calc(100% - 16px) 3px,calc(100% - 16px) 6px,calc(100% - 8px) 6px,calc(100% - 8px) 12px,calc(100% - 3px) 12px,calc(100% - 3px) 20px,100% 20px,100% calc(100% - 21px),calc(100% - 4px) calc(100% - 21px),calc(100% - 4px) calc(100% - 13px),calc(100% - 10px) calc(100% - 13px),calc(100% - 10px) calc(100% - 7px),calc(100% - 18px) calc(100% - 7px),calc(100% - 18px) calc(100% - 2px),calc(100% - 27px) calc(100% - 2px),calc(100% - 27px) 100%,23px 100%,23px calc(100% - 3px),15px calc(100% - 3px),15px calc(100% - 7px),8px calc(100% - 7px),8px calc(100% - 13px),3px calc(100% - 13px),3px calc(100% - 21px),0 calc(100% - 21px))
+    }
+    [data-design=ledger] .casting{background:#322a35}
+    [data-design=ledger] .casting::before{inset:3px 3px 5px;background:linear-gradient(145deg,#b8aa95 0 11%,#8e8177 19% 56%,#675b60 74% 100%)}
+    [data-design=ledger] .casting::after{inset:8px 8px 9px;border:2px solid;border-color:#b2a395 #6c6060 #5a4e52 #a19487;
+      background:linear-gradient(0deg,#75665f 0 3%,#908073 3% 6%,#9c8a76 6% 15%,#7d6c65 15% 16%,#a18f7d 16% 78%,#998579 96%,#af9d89 96%)}
+    [data-design=ledger] .screen-seat{left:16px;top:12px;width:424px;height:244px;border-radius:14px 12px 10px 13px;background:#53434c;border:3px solid;border-color:#67545a #c4af93 #c4ac90 #79666a;
+      box-shadow:inset 0 0 0 3px #69555a,inset 0 0 0 6px #50404a,inset 0 0 0 8px #372f39}
+    [data-design=ledger] .fastener{display:none}
+    [data-design=ledger] .vents{left:32px;top:8px;width:70px;height:3px;transform:none;background:linear-gradient(90deg,#8b766d 0 64%,#ab9483 64%)}
+    [data-design=ledger] .pilot{right:31px;top:7px;width:12px;height:4px;background:#ffc679;border-color:#775a50}
+    [data-design=ledger] .trim{left:8px;top:55px;width:5px;height:130px;background:linear-gradient(#8a766c 0 12%,#d1bba0 12% 15%,#9d867c 15% 91%,#78676a 91%);box-shadow:434px 0 #79686a}
+    [data-design=ledger] .bank{left:19px;right:19px;top:257px;height:35px;gap:6px;padding:2px 5px;background:#705c56;border:2px solid;border-radius:6px;border-color:#635154 #b19a83 #b9a58d #756269;box-shadow:inset 0 2px #55484c}
+    [data-design=ledger] .media{background:#5b4644;gap:4px;border-radius:7px;padding:1px 3px;box-shadow:none}
+    [data-design=ledger] .media .key{border:1px solid #6a4236;border-radius:7px 7px 5px 5px;background:linear-gradient(#e1a06d 0 12%,#c78252 12% 72%,#a05c40 72%);color:#422e31;box-shadow:inset 2px 0 #daa073,inset -2px 0 #a66349,0 2px #473737}
+    [data-design=ledger] .media #play{background:linear-gradient(#ffdc92 0 12%,#ecaf60 12% 70%,#cf8d4b 70%);color:#4f342b}
+    [data-design=ledger] .audio{border-radius:7px;background:#493f42;box-shadow:0 1px #a58f79}
+    [data-design=ledger] .audio .key{background:#84776b;color:#f2ddbd;border-color:#4f4447}
+    [data-design=ledger] .audio #mute{color:#f5c57f;background:#483d39}
+    [data-design=ledger] .utility .key,[data-design=ledger] .back-key{background:#a3907b;color:#40373a;border-color:#655452;box-shadow:inset 0 2px #c2ae94,0 1px #59494b}
+    [data-design=ledger] #power{border-radius:50%;width:25px;height:25px;color:#f4cf91;border:2px solid #514045;background:#79544b;box-shadow:0 0 0 2px #ae9380,inset 1px 1px #bd8d70}
+    [data-design=ledger] #standby{background-color:#312a2c}
+
+    /* 收银机：上部像票据机的瓷白模压盖，下部薄荷绿漆的斜面上嵌一列收银键。 */
+    .case[data-design=register]{--corners:polygon(8px 0,calc(100% - 27px) 0,100% 26px,100% calc(100% - 11px),calc(100% - 9px) 100%,8px 100%,0 calc(100% - 9px),0 8px)}
+    [data-design=register] .casting{background:#344849}
+    [data-design=register] .casting::before{inset:2px 3px 4px;background:linear-gradient(137deg,#e1dcbe 0 50%,#99ada0 50% 75%,#536c66 75%)}
+    [data-design=register] .casting::after{inset:5px 6px 7px;border:0;
+      background:linear-gradient(126deg,transparent 0 89%,#748980 89% 94%,#98ada1 94%),
+        linear-gradient(0deg,#45635e 0 3%,#729488 3% 5%,#98b4a3 5% 15%,#b7ccba 15% 16%,#8da397 16% 18%,#bbbfa9 18% 89%,#d3d3ba 89% 97%,#e1dfc7 97%)}
+    [data-design=register] .screen-seat{left:19px;top:15px;width:418px;height:240px;border:2px solid;border-color:#889c8c #dce0c7 #dbe1c5 #99ac9c;border-radius:2px;background:#6a827c;box-shadow:inset 0 0 0 3px #9baea0,inset 0 0 0 6px #536c65,inset 0 0 0 8px #344c4a}
+    [data-design=register] .fastener{display:none}
+    [data-design=register] .s3,[data-design=register] .s4{display:block;width:6px;height:6px;bottom:7px;background:#8b9b89;border-color:#647568}
+    [data-design=register] .fastener::after{top:2px}
+    [data-design=register] .vents{left:54px;top:7px;width:119px;height:5px;transform:none;background:#4e635c;border-top:2px solid #84978b;box-shadow:0 1px #e5e1c9}
+    [data-design=register] .pilot{right:48px;top:7px;width:20px;border-color:#7d9886;background:#ace0bd}
+    [data-design=register] .trim{left:5px;top:58px;width:10px;height:61px;background:#aebcac;border-right:2px solid #93a999;box-shadow:0 -4px #c7ccb5}
+    [data-design=register] .trim::after{left:3px;top:10px;width:3px;height:40px;background:repeating-linear-gradient(#607c73 0 2px,transparent 2px 5px)}
+    [data-design=register] .bank{left:15px;right:17px;top:257px;height:36px;padding:2px 8px;gap:8px;border:0;border-radius:0;background:transparent;box-shadow:none}
+    [data-design=register] .media{order:2;background:#57786c;gap:4px;padding:2px;border-radius:2px;box-shadow:0 2px #cee0c5}
+    [data-design=register] .audio{order:1;background:#708f81;border-radius:1px;box-shadow:0 1px #cde1ca}
+    [data-design=register] .utility{order:3;gap:5px;margin-left:auto}
+    [data-design=register] .media .key{border-radius:2px;border-color:#8a9a88;background:linear-gradient(#eee9ce 0 11%,#d0d3b9 11% 77%,#a7b49e 77%);color:#42574c;box-shadow:inset 1px 1px #f2ebd3,0 2px #536d60}
+    [data-design=register] .media #play{color:#2d5148;border-color:#5e8d74;background:linear-gradient(#c1e5bf 0 12%,#8ac3a7 12% 76%,#699c87 76%);box-shadow:inset 2px 0 #b7dec0,0 2px #597c68}
+    [data-design=register] .audio .key,[data-design=register] .utility .key,[data-design=register] .back-key{background:#cbd0b9;color:#586c5e;border-color:#7a9381;border-radius:2px;box-shadow:inset 1px 2px #e3dfc9,0 1px #698473}
+    [data-design=register] .audio #mute{background:#649d94;color:#173e3e;border-color:#577c74;box-shadow:inset 0 2px #487f79}
+    [data-design=register] #power{background:linear-gradient(#e5aa88 0 12%,#c77966 12% 72%,#a15c52 72%);color:#673f38;border:2px solid #8b6357;border-radius:2px;box-shadow:inset 1px 0 #e7ae91,0 2px #658272}
+    [data-design=register] #standby{background-color:#263638}
+
+    /* 库存终端：两侧是抽取式导轨，分段装甲围住内陷屏槽，控制面保留仪器的绿色读数。 */
+    .case[data-design=inventory]{--corners:polygon(0 7px,10px 7px,10px 0,calc(100% - 10px) 0,calc(100% - 10px) 7px,100% 7px,100% calc(100% - 7px),calc(100% - 10px) calc(100% - 7px),calc(100% - 10px) 100%,10px 100%,10px calc(100% - 7px),0 calc(100% - 7px))}
+    [data-design=inventory] .casting{background:#221e2b}
+    [data-design=inventory] .casting::before{inset:2px 2px 3px;background:linear-gradient(90deg,#7e7984,#494451 6% 94%,#716b79)}
+    [data-design=inventory] .casting::after{inset:5px 10px 5px;border:2px solid;border-color:#6c6876 #332f40 #302a38 #615a6c;
+      background:linear-gradient(90deg,transparent 0 96%,#524c5b 96%),
+        linear-gradient(0deg,#675766 0 2%,#3e3948 2% 14%,#615b6b 14% 16%,#403a4c 16% 89%,#565060 89% 95%,#34313f 95%)}
+    [data-design=inventory] .screen-seat{left:18px;top:13px;width:420px;height:242px;border-radius:1px;border:3px solid;border-color:#51485e #776a7c #77677a #403949;background:#322d3d;box-shadow:inset 0 0 0 2px #302938,inset 0 0 0 5px #544c60,inset 0 0 0 7px #252633}
+    [data-design=inventory] .fastener{border-radius:0;width:6px;height:6px;background:#837d88;border:1px solid #38313d;box-shadow:1px 1px #302b38}
+    [data-design=inventory] .fastener::after{top:1px;left:1px;right:1px;transform:none}
+    [data-design=inventory] .s1,[data-design=inventory] .s3{left:4px}
+    [data-design=inventory] .s2,[data-design=inventory] .s4{right:4px}
+    [data-design=inventory] .vents{left:31px;top:6px;width:98px;height:5px;transform:none;background:repeating-linear-gradient(90deg,#252933 0 4px,#706875 4px 5px,#4f495c 5px 7px)}
+    [data-design=inventory] .pilot{right:29px;top:6px;width:29px;height:5px;border-color:#252d31;border-radius:0;background:repeating-linear-gradient(90deg,#89c9aa 0 4px,#36504b 4px 6px)}
+    [data-design=inventory] .trim{left:0;top:30px;width:12px;height:205px;background:repeating-linear-gradient(0deg,#494553 0 21px,#312d3b 21px 25px,#706773 25px 28px);border-left:2px solid #6b646f;border-right:3px solid #262533}
+    [data-design=inventory] .trim::after{left:442px;top:0;width:12px;height:205px;background:inherit;border-left:3px solid #262533;border-right:2px solid #6b646f}
+    [data-design=inventory] .bank{left:18px;right:18px;top:257px;height:36px;padding:2px 5px;gap:7px;border:2px solid;border-color:#292531 #625b68 #655866 #322c37;background:#322f3e;border-radius:1px;box-shadow:inset 0 3px #282530}
+    [data-design=inventory] .media{order:2;gap:3px;border-radius:0;padding:2px;background:#272632;box-shadow:0 1px #625866}
+    [data-design=inventory] .audio{order:3;gap:0;margin-left:auto;padding:2px;background:#242a31;border-radius:0;box-shadow:0 1px #514d58}
+    [data-design=inventory] .utility{order:1;margin:0;gap:3px}
+    [data-design=inventory] .key{border-radius:1px;border-color:#332d3a;background:linear-gradient(#797384 0 12%,#5a5568 12% 72%,#51485d 72% 84%,#3c374a 84%);box-shadow:inset 1px 0 #817a89,0 2px #221f2b;color:#ece0ca}
+    [data-design=inventory] .media #play{color:#173e3e;border-color:#33575b;background:linear-gradient(#91c0af 0 12%,#689f99 12% 72%,#537f81 72%);box-shadow:inset 1px 0 #9bc5b7,0 2px #202b34}
+    [data-design=inventory] .audio #mute{background:#203032;border-color:#272a35;color:#96e2a9;box-shadow:inset 0 2px #182526}
+    [data-design=inventory] #power{background:linear-gradient(90deg,#282e37 0 22%,#53665f 22% 75%,#3d474a 75%);border:2px solid #21242e;box-shadow:0 0 0 1px #786b79;color:#b6d9b7}
+    .case .key:active:enabled{filter:brightness(.9);box-shadow:inset 0 2px 2px #312b38}
+    .case[data-design] .key:disabled{filter:saturate(.32) brightness(.88)}
+    .case[data-power=off] .pilot{background:#50463e;box-shadow:inset 0 1px #25272a}
+    .grip{position:absolute;z-index:2;width:23px;height:23px;background:transparent;border:0;padding:0;
+      touch-action:none;user-select:none;display:grid;place-items:center;color:#423c36}
+    .grip::before{content:"";width:13px;height:13px;border:2px solid currentColor;
+      filter:drop-shadow(1px 1px 0 #e2d3af);pointer-events:none}
+    #moveGrip{left:1px;top:1px;cursor:grab}
+    #moveGrip:active{cursor:grabbing}
+    #moveGrip::before{border-width:2px 0 0 2px;background:radial-gradient(circle,#554c40 1px,transparent 1.6px) 1px 1px/4px 4px}
+    #resizeGrip{right:1px;bottom:1px;cursor:nwse-resize}
+    #resizeGrip::before{border-width:0 2px 2px 0;background:repeating-linear-gradient(135deg,transparent 0 2px,currentColor 2px 3px,transparent 3px 5px);clip-path:polygon(100% 0,100% 100%,0 100%)}
+    .grip:hover,.grip:focus-visible{color:#211d18;background:#dfc49b80}
+  </style>
+  <div class="wall"><div class="case" data-design="ledger" aria-label="深空破站壁挂显示器"><div class="rotor">
+    <div class="casting" aria-hidden="true"></div><i class="trim" aria-hidden="true"></i><div class="screen-seat" aria-hidden="true"></div>
+    <i class="fastener s1" aria-hidden="true"></i><i class="fastener s2" aria-hidden="true"></i><i class="fastener s3" aria-hidden="true"></i><i class="fastener s4" aria-hidden="true"></i>
+    <i class="vents" aria-hidden="true"></i><i class="pilot" aria-hidden="true"></i>
+    <div class="screen"><div class="upright">
+      <div class="face guest"><slot></slot></div>
+      <section class="face home" data-layout="schedule" hidden>
+        <header class="mast">
+          <span class="brand"><i class="screen-mark" aria-hidden="true"></i><strong>首页推荐</strong></span>
+          <div class="home-tools">
+            <select id="homeLayout" aria-label="推荐列表样式" title="切换推荐列表样式">
+              <option value="schedule">节目单</option><option value="showcase">放映橱窗</option><option value="contact">胶片册</option>
+            </select>
+            <button class="login" type="button">登录</button>
+          </div>
+        </header>
+        <div class="cards"></div>
+      </section>
+      <div class="moire" aria-hidden="true" hidden></div>
+      <div class="transport" hidden><span id="elapsed">0:00</span><input type="range" aria-label="播放进度" min="0" max="1000" value="0"><span id="total">0:00</span></div>
+      <section id="socialPanel" role="dialog" aria-label="视频互动" hidden>
+        <p id="socialMessage" role="status"></p>
+        <div id="socialChoices"></div>
+        <footer><button id="socialCancel" type="button">取消</button><button id="socialConfirm" type="button">确认</button></footer>
+      </section>
+      <section id="settingsPanel" aria-labelledby="settingsTitle" hidden>
+        <header class="menu-head"><strong id="settingsTitle">模组设置</strong><button id="closeSettings" aria-label="关闭设置" title="关闭设置">×</button></header>
+        <label class="setting" for="design">机壳样式<select id="design"><option value="ledger">账目屏</option><option value="register">收银机</option><option value="inventory">库存终端</option></select></label>
+        <label class="setting" for="playbackRate">播放速度<select id="playbackRate"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+        <label class="setting" for="danmaku">显示弹幕<input id="danmaku" type="checkbox" checked></label>
+        <label class="setting" for="autoRotate">跟随视频自动旋转<input id="autoRotate" type="checkbox"></label>
+        <label class="setting" for="moire">画面摩尔纹<input id="moire" type="checkbox"></label>
+        <label class="setting" for="buttonSound">按键音效<input id="buttonSound" type="checkbox" checked></label>
+        <button id="resetPlacement" type="button">重置大小与位置</button>
+      </section>
+    </div><div id="standby" aria-label="显示器已关机" hidden></div></div>
+    <div class="bank" role="group" aria-label="显示器机壳按钮">
+      <button class="key back-key" id="back" title="返回" aria-label="返回"><span class="glyph back" aria-hidden="true"></span></button>
+      <div class="cluster media" role="group" aria-label="播放控制">
+        <button class="key" id="rewind" aria-label="快退 10 秒" title="快退 10 秒"><span class="mark" aria-hidden="true">10</span></button>
+        <button class="key" id="play" aria-label="播放" title="播放"><span class="glyph play" aria-hidden="true"></span><span class="sr" data-label>播放</span></button>
+        <button class="key" id="skip" aria-label="快进 10 秒" title="快进 10 秒"><span class="mark advance" aria-hidden="true">10</span></button>
+      </div>
+      <div class="cluster audio" role="group" aria-label="音量">
+        <button class="key" id="volumeDown" aria-label="降低音量" title="降低音量"><span class="glyph minus" aria-hidden="true">−</span></button>
+        <button class="key" id="mute" aria-label="静音" aria-pressed="false" title="静音"><span class="volume-readout"><output id="volume" aria-label="音量">80%</output></span></button>
+        <button class="key" id="volumeUp" aria-label="提高音量" title="提高音量"><span class="glyph plus" aria-hidden="true">+</span></button>
+      </div>
+      <div class="cluster utility" role="group" aria-label="显示器设置">
+        <button class="key" id="rotate" aria-label="手动旋转显示器" title="手动旋转"><span class="glyph rotate" aria-hidden="true"></span></button>
+        <button class="key" id="settings" aria-label="模组设置" aria-controls="settingsPanel" aria-expanded="false" title="模组设置"><span class="glyph settings-icon" aria-hidden="true"></span></button>
+      </div>
+      <button class="key power-key" id="power" title="关机" aria-label="关机" aria-pressed="true"><span class="glyph power-symbol" aria-hidden="true"></span></button>
+    </div>
+  </div>
+    <div class="drawer-slot" hidden><div id="socialDrawer" data-open="false" role="group" aria-label="视频互动" hidden>
+      <button id="socialHandle" type="button" title="视频互动" aria-label="视频互动" aria-controls="socialActions" aria-expanded="false"></button>
+      <div id="socialActions" role="group" aria-label="互动操作">
+        <button type="button" data-social="like" aria-keyshortcuts="Shift+Enter">点赞</button>
+        <button type="button" data-social="coin">投币</button>
+        <button type="button" data-social="favorite">收藏</button>
+      </div>
+    </div></div>
+    <button class="grip" id="moveGrip" type="button" aria-label="移动电视机" title="拖动移动 · 方向键微调"></button>
+    <button class="grip" id="resizeGrip" type="button" aria-label="缩放电视机" title="拖动缩放 · 方向键微调"></button>
+  </div></div>
+</template>
+<body>运行同目录的 preview.mjs 可打开深空破站显示器预览。</body></html>
